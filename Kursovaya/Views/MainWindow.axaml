@@ -1,0 +1,169 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Kursovaya.ViewModels"
+        xmlns:models="using:Kursovaya.Models"
+        x:Class="Kursovaya.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Каталог інтернет-магазину (КР ООП — Виногородський В.О.)"
+        Width="1220" Height="740"
+        WindowStartupLocation="CenterScreen">
+
+    <Design.DataContext>
+        <vm:MainViewModel/>
+    </Design.DataContext>
+
+    <DockPanel Margin="10">
+        <Border DockPanel.Dock="Bottom" Background="#F0F2F5" Padding="8" CornerRadius="4" Margin="0,8,0,0">
+            <Grid ColumnDefinitions="*,220">
+                <TextBlock Grid.Column="0" Text="{Binding StatusMessage}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                <ProgressBar Grid.Column="1" Minimum="0" Maximum="100" Value="{Binding ProgressValue}" Height="18" ShowProgressText="True"/>
+            </Grid>
+        </Border>
+
+        <TabControl>
+            <TabItem Header="Каталог товарів">
+                <Grid RowDefinitions="Auto,Auto,*" ColumnDefinitions="*,320" Margin="0,8,0,0">
+                    <WrapPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,8">
+                        <Button Content="Згенерувати 60" Command="{Binding Generate60Command}" Margin="0,0,6,4"/>
+                        <Button Content="Згенерувати 10 000+" Command="{Binding Generate10000Command}" Margin="0,0,6,4"/>
+                        <Button Content="Експорт JSON" Command="{Binding ExportJsonCommand}" Margin="0,0,6,4"/>
+                        <Button Content="Імпорт JSON" Command="{Binding ImportJsonCommand}" Margin="0,0,6,4"/>
+                        <Button Content="Експорт XML прайсу" Command="{Binding ExportXmlCommand}" Margin="0,0,16,4"/>
+
+                        <TextBlock Text="Переоцінка (%):" VerticalAlignment="Center" Margin="0,0,4,4"/>
+                        <TextBox Text="{Binding RepricePercent}" Width="55" Margin="0,0,6,4"/>
+                        <Button Content="Бенчмарк T1 / Tn" Command="{Binding RunBenchmarkCommand}" Margin="0,0,6,4"/>
+                        <Button Content="Низькі залишки" Command="{Binding FindLowStockCommand}" Margin="0,0,6,4"/>
+                        <Button Content="Скасувати" Command="{Binding CancelOperationCommand}" IsEnabled="{Binding IsBusy}" Margin="0,0,0,4"/>
+                    </WrapPanel>
+
+                    <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,0,0,8">
+                        <TextBox Watermark="Пошук за назвою або SKU..." Text="{Binding SearchQuery}" Width="210" Margin="0,0,6,4"/>
+                        <ComboBox PlaceholderText="Усі категорії" ItemsSource="{Binding Categories}" SelectedItem="{Binding FilterCategory}" Width="190" Margin="0,0,6,4"/>
+                        <TextBox Watermark="Ціна від" Text="{Binding MinPriceText}" Width="90" Margin="0,0,6,4"/>
+                        <TextBox Watermark="Ціна до" Text="{Binding MaxPriceText}" Width="90" Margin="0,0,6,4"/>
+                        <ComboBox ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSort}" Width="195" Margin="0,0,6,4"/>
+                        <Button Content="Скинути фільтри" Command="{Binding ResetFiltersCommand}" Margin="0,0,0,4"/>
+                    </WrapPanel>
+
+                    <DataGrid Grid.Row="2" Grid.Column="0"
+                              ItemsSource="{Binding FilteredProducts}"
+                              SelectedItem="{Binding SelectedProduct}"
+                              AutoGenerateColumns="False"
+                              IsReadOnly="True"
+                              GridLinesVisibility="All"
+                              BorderThickness="1"
+                              BorderBrush="#CCCCCC"
+                              Margin="0,0,10,0">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Артикул" Binding="{Binding Sku}" Width="105"/>
+                            <DataGridTextColumn Header="Тип" Binding="{Binding ProductType}" Width="130"/>
+                            <DataGridTextColumn Header="Назва товару" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="Ціна, грн" Binding="{Binding Price}" Width="100"/>
+                            <DataGridTextColumn Header="Знижка, %" Binding="{Binding DiscountPercent}" Width="95"/>
+                            <DataGridTextColumn Header="Підсумкова, грн" Binding="{Binding FinalPrice}" Width="125"/>
+                            <DataGridTextColumn Header="Залишок" Binding="{Binding StockInfo}" Width="105"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <Border Grid.Row="2" Grid.Column="1" BorderBrush="#CCCCCC" BorderThickness="1" CornerRadius="4" Padding="10">
+                        <ScrollViewer>
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Картка товару (CRUD)" FontWeight="Bold" FontSize="15" Margin="0,0,0,4"/>
+
+                                <TextBlock Text="Тип товару:"/>
+                                <ComboBox ItemsSource="{Binding ProductTypes}" SelectedItem="{Binding FormType}" HorizontalAlignment="Stretch"/>
+
+                                <TextBlock Text="Артикул (унікальний SKU):"/>
+                                <TextBox Text="{Binding FormSku}"/>
+
+                                <TextBlock Text="Назва товару:"/>
+                                <TextBox Text="{Binding FormName}"/>
+
+                                <TextBlock Text="Категорія:"/>
+                                <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding FormCategory}" HorizontalAlignment="Stretch"/>
+
+                                <TextBlock Text="Постачальник:"/>
+                                <ComboBox ItemsSource="{Binding Suppliers}" SelectedItem="{Binding FormSupplier}" HorizontalAlignment="Stretch"/>
+
+                                <TextBlock Text="Базова ціна (&gt; 0):"/>
+                                <TextBox Text="{Binding FormPrice}"/>
+
+                                <TextBlock Text="Знижка (0 - 90%):"/>
+                                <TextBox Text="{Binding FormDiscount}"/>
+
+                                <TextBlock Text="Залишок на складі (для фіз. товарів):"/>
+                                <TextBox Text="{Binding FormStock}"/>
+
+                                <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8,0,0">
+                                    <Button Content="Додати" Command="{Binding AddProductCommand}"/>
+                                    <Button Content="Зберегти зміни" Command="{Binding UpdateProductCommand}"/>
+                                    <Button Content="Видалити" Command="{Binding DeleteProductCommand}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <TabItem Header="Категорії та постачальники">
+                <Grid ColumnDefinitions="*,*" Margin="0,10,0,0">
+                    <Border Grid.Column="0" BorderBrush="#CCCCCC" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,0,6,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Категорії товарів (CRUD)" FontWeight="Bold" FontSize="15" Margin="0,0,0,8"/>
+                            <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,8,0,0">
+                                <TextBox Watermark="Назва категорії" Text="{Binding NewCategoryName, Mode=TwoWay}"/>
+                                <TextBox Watermark="Опис" Text="{Binding NewCategoryDesc, Mode=TwoWay}"/>
+                                <WrapPanel>
+                                    <Button Content="Додати" Command="{Binding AddCategoryCommand}" Margin="0,0,6,4"/>
+                                    <Button Content="Зберегти зміни" Command="{Binding UpdateCategoryCommand}" Margin="0,0,6,4"/>
+                                    <Button Content="Видалити обрану" Command="{Binding DeleteCategoryCommand}" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategoryItem, Mode=TwoWay}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:Category">
+                                        <StackPanel Margin="2">
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#666666"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Column="1" BorderBrush="#CCCCCC" BorderThickness="1" CornerRadius="4" Padding="10" Margin="6,0,0,0">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="Постачальники (CRUD)" FontWeight="Bold" FontSize="15" Margin="0,0,0,8"/>
+                            <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,8,0,0">
+                                <TextBox Watermark="Назва компанії" Text="{Binding NewSupplierName, Mode=TwoWay}"/>
+                                <TextBox Watermark="Email постачальника" Text="{Binding NewSupplierEmail, Mode=TwoWay}"/>
+                                <TextBox Watermark="Країна" Text="{Binding NewSupplierCountry, Mode=TwoWay}"/>
+                                <WrapPanel>
+                                    <Button Content="Додати" Command="{Binding AddSupplierCommand}" Margin="0,0,6,4"/>
+                                    <Button Content="Зберегти зміни" Command="{Binding UpdateSupplierCommand}" Margin="0,0,6,4"/>
+                                    <Button Content="Видалити обраного" Command="{Binding DeleteSupplierCommand}" Margin="0,0,0,4"/>
+                                </WrapPanel>
+                            </StackPanel>
+                            <ListBox ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplierItem, Mode=TwoWay}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate x:DataType="models:Supplier">
+                                        <StackPanel Margin="2">
+                                            <TextBlock Text="{Binding CompanyName}" FontWeight="SemiBold"/>
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <TextBlock Text="{Binding Country}" FontSize="12" Foreground="#666666"/>
+                                                <TextBlock Text="•" FontSize="12" Foreground="#666666"/>
+                                                <TextBlock Text="{Binding ContactEmail}" FontSize="12" Foreground="#666666"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
